@@ -425,3 +425,9 @@ through GitHub's private vulnerability reporting, not in a public issue.
 ## License
 
 MIT © Furkan Koykiran. See [LICENSE](LICENSE).
+
+## Host-managed reporting
+
+For an isolated, account-bound read-only stdio profile or private one-shot bridge,
+see [the managed profile contract](docs/managed-profile.md). It has a fixed API
+origin and does not expose the standalone write, raw-call or Code Mode tools.
