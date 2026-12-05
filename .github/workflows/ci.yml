@@ -46,5 +46,20 @@ jobs:
       - name: Test
         run: npm test
 
+      - name: Verify committed Composer bundles
+        run: npm run check:composer
+
+      - name: Set up Composer
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: "8.4"
+          tools: composer:v2
+
+      - name: Validate Composer metadata
+        run: composer validate --strict --no-check-publish
+
+      - name: Clean Composer installation without Node build tools
+        run: npm run test:composer-install
+
       - name: Build
         run: npm run build
