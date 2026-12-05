@@ -1,0 +1,36 @@
+{
+  "account": {
+    "account_id": "account-a",
+    "currency": "TON",
+    "remaining_budget": 1.23456,
+    "email": "private@example.test"
+  },
+  "page": {
+    "total_count": 2,
+    "ads": [
+      {
+        "ad_id": 1,
+        "currency": "TON",
+        "placement": "search_result",
+        "is_paused": true,
+        "target": { "search_queries": ["never retain"] },
+        "text": "private creative",
+        "promote_url": "https://example.test/?token=secret"
+      }
+    ],
+    "next_offset": "page-2"
+  },
+  "series": [
+    {
+      "from_time": 1796342400,
+      "to_time": 1796428800,
+      "views": 10,
+      "opens": 2,
+      "clicks": 1,
+      "actions": 0,
+      "currency": "TON",
+      "spent_budget": 0.12345
+    }
+  ],
+  "auth": { "ok": false, "error": "TOKEN_INVALID", "description": "secret test-token" }
+}
