@@ -1,0 +1,28 @@
+{
+  "format_version": 1,
+  "protocol_version": 1,
+  "node_min_version": "22.18.0",
+  "source_sha256": "f59da6fe91bc41bf196083d4c49849bca4b65af554f8b9a2467c4f35745878c4",
+  "files": {
+    "managed-bridge.mjs": "e84dd201d24fd583c4a8000da2481dd1875d8504b6a8b8354ca1ee08628217bd",
+    "managed-stdio.mjs": "f32377e6110971289d0a62747e44e7d01f7ea7c7e3d2942bb08eeee0958e83e8",
+    "THIRD_PARTY_LICENSES.txt": "52eb4f0546c33fc5fa262f45f1ea2356bc6f2915fc61ca7d610be2fc87391e87"
+  },
+  "dependencies": [
+    {
+      "name": "@modelcontextprotocol/core",
+      "version": "2.4.0",
+      "license": "Apache-2.0"
+    },
+    {
+      "name": "@modelcontextprotocol/server",
+      "version": "2.4.0",
+      "license": "Apache-2.0"
+    },
+    {
+      "name": "zod",
+      "version": "4.6.7",
+      "license": "MIT"
+    }
+  ]
+}

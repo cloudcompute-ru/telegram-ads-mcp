@@ -1,5 +1,9 @@
 # Managed reporting contract (2026-12-05)
 
+Composer applications can install the committed self-contained runtime without
+an npm build or deployment hook; see [composer-runtime.md](composer-runtime.md).
+The `runtime/*.mjs` entries use the same managed contract described below.
+
 `node dist/managed-stdio.js` is an opt-in profile. The existing `dist/cli.js`
 standalone entry and its settings are unchanged. The managed profile reads only
 host-injected `TELEGRAM_ADS_TOKEN` and `TG_ADS_ACCOUNT_ID`; it ignores standalone

@@ -53,6 +53,9 @@
   },
   "scripts": {
     "build": "tsup",
+    "build:composer": "node scripts/build-composer-runtime.mjs",
+    "check:composer": "node scripts/build-composer-runtime.mjs --check",
+    "test:composer-install": "node scripts/test-composer-install.mjs",
     "dev": "tsx src/cli.ts",
     "start": "node dist/cli.js",
     "typecheck": "tsc --noEmit",
@@ -77,6 +80,7 @@
     "@modelcontextprotocol/client": "^2.4.0",
     "@types/node": "^24.0.0",
     "eslint": "^10.15.0",
+    "esbuild": "0.28.2",
     "prettier": "^3.10.1",
     "tsup": "^9.0.0",
     "tsx": "^4.23.15",

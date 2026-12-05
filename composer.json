@@ -1,0 +1,28 @@
+{
+  "name": "cloudcompute/telegram-ads-mcp",
+  "description": "Prebuilt isolated read-only Telegram Ads runtime for Composer applications",
+  "type": "library",
+  "license": "MIT",
+  "archive": {
+    "exclude": [
+      "/node_modules",
+      "/dist",
+      "/coverage",
+      "/.git",
+      "/.env",
+      "/.env.*"
+    ]
+  },
+  "require": {
+    "composer-runtime-api": "^2.1"
+  },
+  "support": {
+    "source": "https://github.com/cloudcompute-ru/telegram-ads-mcp"
+  },
+  "extra": {
+    "telegram-ads": {
+      "node": ">=22.18.0",
+      "protocol_version": 1
+    }
+  }
+}

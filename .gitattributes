@@ -8,3 +8,6 @@
 *.webp binary
 *.woff binary
 *.woff2 binary
+
+runtime/*.mjs linguist-generated=true
+runtime/managed-runtime.json linguist-generated=true
