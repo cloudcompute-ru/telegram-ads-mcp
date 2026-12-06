@@ -14,14 +14,14 @@ const id = z.string().regex(/^[A-Za-z0-9_-]{1,128}$/);
 const adId = z.number().int().positive().safe();
 const amount = z.number().finite().nonnegative();
 const currency = z.enum(["EUR", "TON", "XTR"]);
-const accountSchema = z.object({
+export const accountSchema = z.object({
   account_id: id,
   currency,
   remaining_budget: amount.optional(),
   ads_budget: amount.optional(),
   spent_budget: amount.optional(),
 });
-const adSchema = z.object({
+export const adSchema = z.object({
   ad_id: adId,
   currency,
   placement: z.enum(["channel_post", "bot_banner", "search_result", "video_banner"]),
@@ -84,7 +84,10 @@ const methods = new Set([
   "getAccountReport",
 ]);
 export class ManagedError extends Error {
-  constructor(public readonly code: string) {
+  constructor(
+    public readonly code: string,
+    public readonly reason?: string,
+  ) {
     super(code);
   }
 }
@@ -100,8 +103,8 @@ export function managedOptions(env: NodeJS.ProcessEnv = process.env): ManagedOpt
 }
 
 export class ManagedReader {
-  private readonly token: string;
-  private readonly accountId: string;
+  protected readonly token: string;
+  protected readonly accountId: string;
   private readonly fetchImpl: typeof globalThis.fetch;
   constructor(options: ManagedOptions) {
     if (
@@ -115,8 +118,13 @@ export class ManagedReader {
     this.accountId = options.accountId;
     this.fetchImpl = options.fetch ?? globalThis.fetch;
   }
-  private async request(method: string, params: Record<string, unknown> = {}): Promise<unknown> {
-    if (!methods.has(method)) throw new ManagedError("TOOL_NOT_ALLOWED");
+  protected readonly allowedMethods: ReadonlySet<string> = methods;
+  protected async request(
+    method: string,
+    params: Record<string, unknown> = {},
+    mutation = false,
+  ): Promise<unknown> {
+    if (!this.allowedMethods.has(method)) throw new ManagedError("TOOL_NOT_ALLOWED");
     try {
       const response = await this.fetchImpl(`${MANAGED_ORIGIN}/${method}`, {
         method: "POST",
@@ -131,7 +139,8 @@ export class ManagedReader {
       });
       if ([401, 403].includes(response.status)) throw new ManagedError("RECONNECT_REQUIRED");
       if (response.status === 429) throw new ManagedError("RATE_LIMITED");
-      if (!response.ok) throw new ManagedError("UPSTREAM_ERROR");
+      if (!response.ok && (!mutation || response.status >= 500))
+        throw new ManagedError("UPSTREAM_ERROR");
       // Bound streamed data before JSON parsing; no vendor body enters errors or logs.
       const reader = response.body?.getReader();
       if (!reader) throw new ManagedError("INVALID_RESPONSE");
@@ -151,13 +160,22 @@ export class ManagedReader {
       const data = JSON.parse(Buffer.concat(chunks).toString("utf8")) as Record<string, unknown>;
       if (!data || typeof data !== "object" || Array.isArray(data))
         throw new ManagedError("INVALID_RESPONSE");
-      if (data.ok === false) {
+      if (data.ok === false || !response.ok) {
         if (
           ["UNAUTHORIZED", "TOKEN_INVALID", "TOKEN_EXPIRED", "ACCESS_TOKEN_INVALID"].includes(
             String(data.error),
           )
         )
           throw new ManagedError("RECONNECT_REQUIRED");
+        if (mutation) {
+          const reason =
+            typeof data.error === "string" &&
+            /^[A-Z][A-Z0-9_]{1,79}$/.test(data.error) &&
+            !data.error.includes(this.token)
+              ? data.error
+              : undefined;
+          throw new ManagedError("API_REJECTED", reason);
+        }
         throw new ManagedError("UPSTREAM_ERROR");
       }
       return "result" in data ? data.result : data;

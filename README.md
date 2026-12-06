@@ -431,3 +431,10 @@ MIT © Furkan Koykiran. See [LICENSE](LICENSE).
 For an isolated, account-bound read-only stdio profile or private one-shot bridge,
 see [the managed profile contract](docs/managed-profile.md). It has a fixed API
 origin and does not expose the standalone write, raw-call or Code Mode tools.
+
+The private Composer bridge also supports a host-selected campaign profile with
+paused creation, explicit budget allocation, pause/start and read-only recovery.
+It is separate from the read-only managed stdio profile. See
+[the managed contract](docs/managed-profile.md#private-campaign-profile-2026-12-06)
+for the required host permissions, durable operation journal and live-verification
+limits.

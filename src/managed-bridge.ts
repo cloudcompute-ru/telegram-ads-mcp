@@ -1,5 +1,6 @@
 #!/usr/bin/env node
 import { z } from "zod";
+import { ManagedCampaigns } from "./managed-campaigns.js";
 import { ManagedError, ManagedReader } from "./managed.js";
 // One host request, one account, one process. Credentials are only in stdin.
 async function main(): Promise<void> {
@@ -11,13 +12,15 @@ async function main(): Promise<void> {
   const input = z
     .object({
       protocol_version: z.literal(1),
+      profile: z.enum(["reporting", "campaigns"]).default("reporting"),
       tool: z.string(),
       arguments: z.record(z.string(), z.unknown()),
       credentials: z.object({ token: z.string(), account_id: z.string() }).strict(),
     })
     .strict()
     .parse(JSON.parse(raw));
-  const reader = new ManagedReader({
+  const Reader = input.profile === "campaigns" ? ManagedCampaigns : ManagedReader;
+  const reader = new Reader({
     token: input.credentials.token,
     accountId: input.credentials.account_id,
   });
