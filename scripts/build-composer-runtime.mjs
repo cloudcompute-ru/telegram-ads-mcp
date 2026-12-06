@@ -83,6 +83,7 @@ const sources = Object.fromEntries(
 const manifest = {
   format_version: 1,
   protocol_version: 1,
+  capabilities: ["campaigns_v1"],
   node_min_version: "22.18.0",
   source_sha256: sha256(JSON.stringify(sources)),
   files: Object.fromEntries(
