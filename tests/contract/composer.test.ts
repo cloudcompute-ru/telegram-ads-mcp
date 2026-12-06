@@ -70,6 +70,46 @@ describe("prebuilt Composer runtime without node_modules", () => {
     expect(call("tg_list_ads", { account_id: "other" }).error.code).toBe("INVALID_ARGUMENT");
     expect(call("tg_get_account", {}, {}, "other").error.code).toBe("ACCOUNT_MISMATCH");
   });
+  it("executes the explicitly selected campaign profile from the standalone Composer bundle", () => {
+    const child = spawnSync(
+      process.execPath,
+      [
+        "--import",
+        resolve("tests/fixtures/campaign-fetch.mjs"),
+        join(directory, "runtime/managed-bridge.mjs"),
+      ],
+      {
+        cwd: directory,
+        env: { PATH: process.env.PATH! },
+        encoding: "utf8",
+        timeout: 5000,
+        input: JSON.stringify({
+          protocol_version: 1,
+          profile: "campaigns",
+          tool: "tg_create_ad",
+          credentials: { token: "fixture-token", account_id: "account-a" },
+          arguments: {
+            request_key: "1b2e59c1-1187-4b27-9a1c-cf5c42f5dd47",
+            currency: "TON",
+            title: "Fixture",
+            placement: "search_result",
+            target: { type: "search", search_queries: ["private keyword"] },
+            promote_url: "https://t.me/example_bot",
+            cpm: 0.1,
+          },
+        }),
+      },
+    );
+    expect(child.status).toBe(0);
+    expect(child.stderr).toBe("");
+    expect(child.stdout).not.toMatch(/fixture-token|private keyword/);
+    expect(JSON.parse(child.stdout)).toMatchObject({
+      protocol_version: 1,
+      ok: true,
+      result: { state: "verified", ad_id: 7 },
+    });
+  });
+
   it("ships an integrity manifest and bundled dependency licenses", () => {
     const manifest = JSON.parse(readFileSync("runtime/managed-runtime.json", "utf8"));
     expect(manifest.format_version).toBe(1);

@@ -1,11 +1,14 @@
 {
   "format_version": 1,
   "protocol_version": 1,
+  "capabilities": [
+    "campaigns_v1"
+  ],
   "node_min_version": "22.18.0",
-  "source_sha256": "f59da6fe91bc41bf196083d4c49849bca4b65af554f8b9a2467c4f35745878c4",
+  "source_sha256": "0f86c3ed4c52244f4962ee7a8d9ee9721b55ec7ef9a98a1e6a92a877b97f9aa9",
   "files": {
-    "managed-bridge.mjs": "e84dd201d24fd583c4a8000da2481dd1875d8504b6a8b8354ca1ee08628217bd",
-    "managed-stdio.mjs": "f32377e6110971289d0a62747e44e7d01f7ea7c7e3d2942bb08eeee0958e83e8",
+    "managed-bridge.mjs": "b55b1270868f1202b8e8c8ecf8ba7af65ac394a829fe9c32ea578d51de085ffe",
+    "managed-stdio.mjs": "dacdca91b5773dcbe846e671dfb1a00c6e399d3fef0cbff0d3fb195a9033f61e",
     "THIRD_PARTY_LICENSES.txt": "52eb4f0546c33fc5fa262f45f1ea2356bc6f2915fc61ca7d610be2fc87391e87"
   },
   "dependencies": [

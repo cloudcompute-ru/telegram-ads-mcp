@@ -54,7 +54,43 @@ Before enabling any intended direct or reseller cabinet, separately verify:
 - Direct versus reseller behavior independently. MTS restrictions are not a
   universal contract. Unknown capabilities remain unknown.
 
-No managed creation path exists. Search preparation must remain preview-only
-until non-delivery and destination support are established for the cabinet.
+The reporting profile remains read-only. The private host bridge can separately
+select the typed campaign profile described below. Cabinet eligibility is still
+validated by Telegram, not inferred from a local preview.
 Review this change before recording its final immutable SHA as an approved app
 runtime. Never install from a moving branch or automatically enable on deploy.
+
+## Private campaign profile (2026-12-06)
+
+A trusted host may set `profile: "campaigns"` on the private bridge stdin envelope.
+Omitting it still selects reporting; `managed-stdio.mjs` remains read-only and
+standalone behavior is unchanged. The runtime manifest advertises `campaigns_v1`.
+This profile allows only `tg_create_ad`, `tg_increase_ad_budget`,
+`tg_set_ad_paused`, and read-only `tg_reconcile_ad`. No raw calls, Code Mode,
+account funding/transfers, uploads, schedule, deletion or arbitrary edits exist.
+
+Creation takes a UUID `request_key`, explicit currency/CPM, creative and typed
+Search or channel targeting. It fixes paused=true, initial_budget=0 and omits all
+scheduling controls. A `[cc:request_key]` dashboard-title marker supports read-only
+recovery; titles are shortened on Unicode boundaries to fit 128 UTF-8 bytes.
+Website destinations need website_name. The API decides cabinet-specific support.
+Budget allocation requires a paused ad and an explicit amount in account currency.
+Start/pause changes only is_paused. Scheduled ads are rejected. Requests always
+verify the token account and currency and request no provider targeting output.
+
+Each mutation receives the request key as Telegram's idempotency key. No mutation
+is retried. A separate readback verifies state. Results are verified, rejected or
+uncertain; readback errors after a successful mutation are always uncertain.
+Safe uppercase provider rejection codes may be returned; arbitrary bodies,
+credentials and targeting are not. Reconciliation does not send a mutation.
+Funding reconciliation compares observed totals and cannot attribute concurrent
+manual changes.
+
+The host **must** enforce its team's write permission and spending authorization,
+persist an operation receipt before dispatch, bind request keys to argument
+fingerprints/account, and refuse redispatch of uncertain requests. This one-shot
+process does not supply a durable journal. Host recovery may require the ad ID
+from the cabinet or manual review if a response was lost before an ID was known.
+No real ads/spend were used to validate these paths. The catalog is still the
+provisional token-API contract; verify accepted destinations, readback, funding
+and moderation/delivery on the intended cabinet after review and release.
