@@ -123,6 +123,46 @@ describe("prebuilt Composer runtime without node_modules", () => {
     }
     expect(manifest.dependencies.map((p: { name: string }) => p.name)).toContain("zod");
   });
+  it.each(["active", "unknown"])(
+    "reconciles an omitted pause flag with %s status through the Composer bridge",
+    (state) => {
+      const child = spawnSync(
+        process.execPath,
+        [
+          "--import",
+          resolve("tests/fixtures/campaign-fetch.mjs"),
+          join(directory, "runtime/managed-bridge.mjs"),
+        ],
+        {
+          cwd: directory,
+          env: { PATH: process.env.PATH!, TG_MOCK_AD_STATE: state },
+          encoding: "utf8",
+          timeout: 5000,
+          input: JSON.stringify({
+            protocol_version: 1,
+            profile: "campaigns",
+            tool: "tg_reconcile_ad",
+            credentials: { token: "fixture-token", account_id: "account-a" },
+            arguments: {
+              request_key: "1b2e59c1-1187-4b27-9a1c-cf5c42f5dd47",
+              currency: "TON",
+              ad_id: 7,
+              kind: "set_ad_paused",
+              is_paused: false,
+            },
+          }),
+        },
+      );
+      expect(child.status).toBe(0);
+      expect(child.stderr).toBe("");
+      expect(child.stdout).not.toMatch(/fixture-token|ZodError|invalid_type/);
+      expect(JSON.parse(child.stdout)).toMatchObject(
+        state === "active"
+          ? { ok: true, result: { state: "verified", ad: { is_paused: false } } }
+          : { ok: false, error: { code: "INVALID_RESPONSE" } },
+      );
+    },
+  );
   it("serves only the managed allowlist over actual stdio", async () => {
     const client = new Client({ name: "composer-fixture", version: "1" });
     const transport = new StdioClientTransport({

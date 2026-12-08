@@ -5,9 +5,9 @@
     "campaigns_v1"
   ],
   "node_min_version": "22.18.0",
-  "source_sha256": "0f86c3ed4c52244f4962ee7a8d9ee9721b55ec7ef9a98a1e6a92a877b97f9aa9",
+  "source_sha256": "9e0076f049e7c78ccb3ec90bba3e99938fef94f206a3eb81529816a8c4ae00c4",
   "files": {
-    "managed-bridge.mjs": "b55b1270868f1202b8e8c8ecf8ba7af65ac394a829fe9c32ea578d51de085ffe",
+    "managed-bridge.mjs": "25087499e504e04749f057e58a71c94688d52001eccbbebe67d6ee3946ae93a3",
     "managed-stdio.mjs": "dacdca91b5773dcbe846e671dfb1a00c6e399d3fef0cbff0d3fb195a9033f61e",
     "THIRD_PARTY_LICENSES.txt": "52eb4f0546c33fc5fa262f45f1ea2356bc6f2915fc61ca7d610be2fc87391e87"
   },

@@ -94,3 +94,20 @@ from the cabinet or manual review if a response was lost before an ID was known.
 No real ads/spend were used to validate these paths. The catalog is still the
 provisional token-API contract; verify accepted destinations, readback, funding
 and moderation/delivery on the intended cabinet after review and release.
+
+### Active-ad readback and recovery (2026-12-08)
+
+An observed advertiser API response omitted `is_paused` while reporting
+`status: "active"`. The campaign reader now normalizes that combination to
+`is_paused: false`, so activation readback, reconciliation and later pausing
+can succeed. Explicit boolean flags retain their meaning. Missing flags with
+other or absent statuses remain invalid; malformed flags and readbacks return
+`INVALID_RESPONSE`, never a guessed state or an `INVALID_ARGUMENT` error.
+Regression tests use synthetic equivalents of these responses and do not
+connect to Telegram.
+
+For a host receipt already marked uncertain, install the reviewed Composer
+runtime and reconcile the **original** activation request key. Reconciliation
+reads the existing ad; it does not activate it again or allocate more budget.
+Keep the host's unresolved-operation guard and receipts intact. Once verified,
+other authorized campaign operations may proceed using their existing budgets.

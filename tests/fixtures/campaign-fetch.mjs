@@ -7,6 +7,14 @@ const ad = {
   remaining_budget: 0,
   spent_budget: 0,
 };
+if (process.env.TG_MOCK_AD_STATE === "active") {
+  delete ad.is_paused;
+  ad.status = "active";
+  ad.remaining_budget = 1;
+}
+if (process.env.TG_MOCK_AD_STATE === "unknown") {
+  delete ad.is_paused;
+}
 globalThis.fetch = async (url, options) => {
   if (
     !String(url).startsWith("https://promoteapi.telegram.org/") ||
