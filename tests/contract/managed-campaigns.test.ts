@@ -21,6 +21,7 @@ function setup(
     mismatch?: boolean;
     active?: boolean;
     scheduled?: boolean;
+    omitFalsePause?: boolean;
   } = {},
 ) {
   const ad: Record<string, unknown> = {
@@ -28,6 +29,7 @@ function setup(
     currency: "TON",
     placement: "search_result",
     is_paused: !options.active,
+    status: options.active ? "active" : "on_hold",
     remaining_budget: 0,
     spent_budget: 0,
     ...(options.scheduled ? { activate_date: 1800000000 } : {}),
@@ -49,8 +51,11 @@ function setup(
         currency: "TON",
         remaining_budget: 50,
       };
-    else if (method === "getAdsById") result = [ad];
-    else {
+    else if (method === "getAdsById") {
+      const readback = { ...ad };
+      if (options.omitFalsePause && readback.is_paused === false) delete readback.is_paused;
+      result = [readback];
+    } else {
       if (options.reject)
         return new Response(JSON.stringify({ ok: false, error: "SEARCH_NOT_AVAILABLE" }), {
           status: 400,
@@ -64,7 +69,10 @@ function setup(
         });
       if (method === "increaseAdBudget")
         ad.remaining_budget = Number(ad.remaining_budget) + params.amount;
-      if (method === "editAd") ad.is_paused = params.is_paused;
+      if (method === "editAd") {
+        ad.is_paused = params.is_paused;
+        ad.status = params.is_paused ? "on_hold" : "active";
+      }
       result = ad;
     }
     return new Response(JSON.stringify({ ok: true, result }));
@@ -171,6 +179,93 @@ describe("private managed campaign bridge", () => {
         }),
       ).toMatchObject({ state: "verified", ad: { is_paused } });
     expect(fetch.mock.calls.some((c) => c[0].includes("Budget"))).toBe(false);
+  });
+  it("verifies activation when Telegram omits the false pause flag", async () => {
+    const { writer, ad, fetch } = setup({ omitFalsePause: true });
+    ad.remaining_budget = 1;
+    expect(
+      await writer.execute("tg_set_ad_paused", {
+        request_key: key,
+        ad_id: 7,
+        currency: "TON",
+        is_paused: false,
+      }),
+    ).toMatchObject({ state: "verified", ad: { status: "active", is_paused: false } });
+    expect(fetch.mock.calls.map((c) => c[0].split("/").pop())).toEqual([
+      "getCurrentAccount",
+      "getAdsById",
+      "editAd",
+      "getAdsById",
+    ]);
+  });
+  it("reconciles an already active ad without repeating activation or funding", async () => {
+    const { writer, ad, fetch } = setup({ active: true, omitFalsePause: true });
+    ad.remaining_budget = 1;
+    expect(
+      await writer.execute("tg_reconcile_ad", {
+        request_key: key,
+        ad_id: 7,
+        currency: "TON",
+        kind: "set_ad_paused",
+        is_paused: false,
+      }),
+    ).toMatchObject({ state: "verified", ad: { is_paused: false } });
+    expect(fetch.mock.calls.map((c) => c[0].split("/").pop())).toEqual([
+      "getCurrentAccount",
+      "getAdsById",
+    ]);
+  });
+  it("can pause an active ad with an omitted false flag and still refuses to fund it", async () => {
+    const { writer, fetch } = setup({ active: true, omitFalsePause: true });
+    await expect(
+      writer.execute("tg_increase_ad_budget", {
+        request_key: key,
+        ad_id: 7,
+        currency: "TON",
+        amount: 1,
+      }),
+    ).rejects.toThrow("PAUSE_BEFORE_FUNDING");
+    expect(
+      await writer.execute("tg_set_ad_paused", {
+        request_key: key,
+        ad_id: 7,
+        currency: "TON",
+        is_paused: true,
+      }),
+    ).toMatchObject({ state: "verified", ad: { is_paused: true } });
+    expect(fetch.mock.calls.filter((c) => c[0].endsWith("editAd"))).toHaveLength(1);
+    expect(fetch.mock.calls.some((c) => c[0].includes("Budget"))).toBe(false);
+  });
+  it.each([undefined, "on_hold", "on_review"])(
+    "does not infer a pause state from an omitted flag with status %s",
+    async (status) => {
+      const { writer, ad, fetch } = setup();
+      delete ad.is_paused;
+      ad.status = status;
+      await expect(
+        writer.execute("tg_reconcile_ad", {
+          request_key: key,
+          ad_id: 7,
+          currency: "TON",
+          kind: "set_ad_paused",
+          is_paused: false,
+        }),
+      ).rejects.toThrow("INVALID_RESPONSE");
+      expect(fetch.mock.calls.every((c) => c[0].includes("/get"))).toBe(true);
+    },
+  );
+  it.each([null, "false", 0])("rejects a malformed pause flag %s", async (is_paused) => {
+    const { writer, ad } = setup({ active: true });
+    ad.is_paused = is_paused;
+    await expect(
+      writer.execute("tg_reconcile_ad", {
+        request_key: key,
+        ad_id: 7,
+        currency: "TON",
+        kind: "set_ad_paused",
+        is_paused: false,
+      }),
+    ).rejects.toThrow("INVALID_RESPONSE");
   });
   it("refuses activation without a budget and scheduled ads", async () => {
     await expect(

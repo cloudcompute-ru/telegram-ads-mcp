@@ -83,16 +83,20 @@ export const campaignInputs = {
     .object({ request_key: key, ad_id: adId, currency, is_paused: z.boolean() })
     .strict(),
 };
-const stateSchema = adSchema.extend({
-  title: z.string().max(256).optional(),
-  is_paused: z.boolean(),
-  cpm: z.number().finite().nonnegative().optional(),
-  remaining_budget: z.number().finite().nonnegative(),
-  spent_budget: z.number().finite().nonnegative(),
-  activate_date: z.number().int().nullable().optional(),
-  deactivate_date: z.number().int().nullable().optional(),
-  schedule: z.unknown().optional(),
-});
+const stateSchema = adSchema
+  .extend({
+    title: z.string().max(256).optional(),
+    cpm: z.number().finite().nonnegative().optional(),
+    remaining_budget: z.number().finite().nonnegative(),
+    spent_budget: z.number().finite().nonnegative(),
+    activate_date: z.number().int().nullable().optional(),
+    deactivate_date: z.number().int().nullable().optional(),
+    schedule: z.unknown().optional(),
+  })
+  // Telegram omits the false flag on active ads. Require affirmative status
+  // evidence before filling it in; an unknown pause state must not verify a write.
+  .refine((ad) => ad.is_paused !== undefined || ad.status === "active")
+  .transform((ad) => ({ ...ad, is_paused: ad.is_paused ?? false }));
 
 // Private host bridge only. The public managed stdio profile stays read-only.
 export class ManagedCampaigns extends ManagedReader {
@@ -105,17 +109,20 @@ export class ManagedCampaigns extends ManagedReader {
   ]);
 
   private async readAd(ad_id: number) {
-    const ads = z
+    const parsed = z
       .array(stateSchema)
       .length(1)
-      .parse(
+      .safeParse(
         await this.request("getAdsById", {
           account_id: this.accountId,
           ad_ids: [ad_id],
           return_target: false,
         }),
       );
-    const ad = ads[0]!;
+    // A malformed provider readback is not an invalid caller argument. Keep
+    // reconciliation errors sanitized and let the host retain its pending receipt.
+    if (!parsed.success) throw new ManagedError("INVALID_RESPONSE");
+    const ad = parsed.data[0]!;
     if (ad.ad_id !== ad_id) throw new ManagedError("INVALID_RESPONSE");
     return ad;
   }
